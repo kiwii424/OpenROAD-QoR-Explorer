@@ -1,0 +1,9 @@
+{
+  "design": "aes_cipher_top",
+  "variant": "nominal_stock",
+  "ws_setup_ps": -2.3577806468176714,
+  "ws_hold_ps": 35.656824857546674,
+  "tns_setup_ps": -7.289169297302548,
+  "area_um2": 1445.3445,
+  "util_pct": 73.1796
+}
