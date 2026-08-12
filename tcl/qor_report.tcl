@@ -11,10 +11,19 @@ source $::env(SCRIPTS_DIR)/util.tcl
 source $::env(SCRIPTS_DIR)/read_liberty.tcl
 source [file join [file dirname [info script]] common.tcl]
 
+foreach f [list $::env(RESULTS_DIR)/6_final.odb \
+                $::env(RESULTS_DIR)/6_final.sdc \
+                $::env(RESULTS_DIR)/6_final.spef] {
+    if { ![file exists $f] } {
+        error "missing $f for variant $::env(FLOW_VARIANT)"
+    }
+}
 read_db $::env(RESULTS_DIR)/6_final.odb
 read_sdc $::env(RESULTS_DIR)/6_final.sdc
 read_spef $::env(RESULTS_DIR)/6_final.spef
 
+# sta::/rsz:: are private OpenROAD namespaces; return values verified on the
+# pinned image, re-verify on any image bump
 set ws_setup [worst_slack -max]
 set ws_hold  [worst_slack -min]
 set tns      [total_negative_slack -max]

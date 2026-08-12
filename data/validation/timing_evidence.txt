@@ -1,0 +1,32 @@
+Verbatim lines from flow logs backing the numbers quoted in docs/TROUBLESHOOTING.md.
+Source logs live under runs/ (gitignored); file:line references are from the
+2026-08-02 session on an Apple M3, macOS 14.6, Docker Desktop 28.1.1,
+image openroad/orfs:26Q3-215-gcbb78ec28.
+
+LEC crash, identical under both emulators:
+  runs/smoke_gcd.log:1001       Error: cts.tcl, 81 child killed: illegal instruction
+  runs/smoke_gcd_qemu.log:114   Error: cts.tcl, 81 qemu: uncaught target signal 4 (Illegal instruction) - core dumped
+
+The exec that crashes (path inside the image):
+  /OpenROAD-flow-scripts/flow/scripts/lec_check.tcl:52
+    eval exec $::env(KEPLER_FORMAL_EXE) --config $::env(OBJECTS_DIR)/${step}_lec_test.yml
+  Retrieved with: docker run --rm openroad/orfs:26Q3-215-gcbb78ec28 \
+    grep -n "eval exec" /OpenROAD-flow-scripts/flow/scripts/lec_check.tcl
+
+Rosetta vs QEMU, same 4_1_cts stage on gcd/asap7 (LEC still enabled, both crash at the end):
+  runs/smoke_gcd.log:945        [INFO CTS-0500] Runtime: 1.83s
+  runs/smoke_gcd_qemu.log:57    [INFO CTS-0500] Runtime: 14.34s
+  runs/smoke_gcd.log:1002       Elapsed time: 0:03.53[h:]min:sec. CPU time: user 3.57 sys 0.10 (103%). Peak memory: 272908KB.
+  runs/smoke_gcd_qemu.log:115   Elapsed time: 0:23.86[h:]min:sec. CPU time: user 24.51 sys 0.14 (103%). Peak memory: 313724KB.
+
+Full gcd/asap7 flow under Rosetta with LEC_CHECK=0 (wall clock, host time(1)):
+  runs/smoke_gcd_final.log      ... 0% cpu 2:03.04 total
+
+Single aes/asap7 runs, default NUM_CORES (8), sequential (wall clock, host time(1)):
+  runs/aes_nominal_stock.log    ... 0% cpu 8:45.74 total
+  runs/aes_nominal_gen.log      ... 0% cpu 9:10.19 total
+  runs/aes_check_300.log        ... 0% cpu 9:24.07 total
+
+Two concurrent aes runs with NUM_CORES=4 each (different sweep points):
+  data/run_000.json  wall_s 1072.6  (17.9 min, nominal)
+  data/run_001.json  wall_s 1063.4  (17.7 min, oat:CORE_UTILIZATION 40)
