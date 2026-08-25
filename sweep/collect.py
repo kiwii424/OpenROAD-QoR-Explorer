@@ -1,8 +1,11 @@
 """Collect QoR from finished runs into data/ snapshots and runs.csv."""
 
+from __future__ import annotations
+
 import csv
 import json
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -38,25 +41,33 @@ def read_json(path: Path):
     return None
 
 
-def snapshot(run_id: str, kind: str, knobs: dict, status: str,
-             exit_code: int, wall_s: float, design: str,
-             xcheck_exit: int | None = None) -> dict:
-    """Assemble one run's snapshot from flow outputs. Missing files (crashed
-    or timed-out runs) leave qor fields as None."""
-    reports = REPO / "runs" / "reports" / design / run_id
+@dataclass(frozen=True)
+class FlowResult:
+    """Outcome of one flow invocation, as recorded in the snapshot."""
+    status: str
+    exit_code: int
+    wall_s: float
+    xcheck_exit: int | None = None
+
+
+def snapshot(run: dict, result: FlowResult, design: str) -> dict:
+    """Assemble one run's snapshot from flow outputs. `run` is a matrix entry
+    (run_id, kind, knobs). Missing report files (crashed or timed-out runs)
+    leave qor fields as None."""
+    reports = REPO / "runs" / "reports" / design / run["run_id"]
     metadata = read_json(reports / "metadata.json")
     qor_extra = read_json(reports / "qor_extra.json")
     if metadata is not None:
         # per-iteration router keys add noise, drop them
         metadata = {k: v for k, v in metadata.items() if "__iter__" not in k}
     return {
-        "run_id": run_id,
-        "kind": kind,
-        "knobs": knobs,
-        "status": status,
-        "exit_code": exit_code,
-        "xcheck_exit": xcheck_exit,
-        "wall_s": round(wall_s, 1),
+        "run_id": run["run_id"],
+        "kind": run["kind"],
+        "knobs": run["knobs"],
+        "status": result.status,
+        "exit_code": result.exit_code,
+        "xcheck_exit": result.xcheck_exit,
+        "wall_s": round(result.wall_s, 1),
         "metadata": metadata,
         "qor_extra": qor_extra,
     }

@@ -1,8 +1,22 @@
 # OpenROAD QoR Explorer
 
+[![smoke](https://github.com/kiwii424/OpenROAD-QoR-Explorer/actions/workflows/smoke.yml/badge.svg)](https://github.com/kiwii424/OpenROAD-QoR-Explorer/actions/workflows/smoke.yml)
+
 Parameter sweep and QoR analysis for a full RTL-to-GDS flow on [OpenROAD-flow-scripts](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts) (ORFS). One design (`aes` on the ASAP7 predictive PDK), four flow knobs, 34 runs (1 nominal, 11 one-at-a-time, 22 Latin-hypercube), and an analysis of which knob moves timing, power and routability.
 
-Status: work in progress. The sweep has run; the analysis is not written yet.
+Findings with the numbers behind them: [docs/FINDINGS.md](docs/FINDINGS.md). Report page: [kiwii424.github.io/OpenROAD-QoR-Explorer](https://kiwii424.github.io/OpenROAD-QoR-Explorer/).
+
+## Results
+
+![Power versus effective clock period, 34 runs, 13-point Pareto front](docs/img/pareto.svg)
+
+![Knob influence: Spearman correlation magnitude against each QoR metric](docs/img/sensitivity.svg)
+
+Three results stand out; details and evidence in [docs/FINDINGS.md](docs/FINDINGS.md):
+
+- The SDC clock period dominates every QoR metric (|rho| 0.93-0.99); no floorplan knob exceeds 0.28. Tightening 550 -> 300 ps costs 2.26x power through repair upsizing.
+- `PLACE_DENSITY` at or below 0.70 is silently clamped by the placer at this utilization, so the stock default (0.65) is a no-op; 0.80 is honored and costs 28.5 ps of WNS.
+- Dropping utilization 70 -> 40 fixes timing but grows the design: +27% instances, more wire, slightly more power.
 
 ## What This Is
 
@@ -17,9 +31,9 @@ Status: work in progress. The sweep has run; the analysis is not written yet.
     sweep/          run matrix generation, docker orchestration, collection
     sweeps/         generated SDC per run (gitignored, mounted read-only into the container)
     data/           one JSON snapshot per run + runs.csv (committed: the evidence)
-    docs/           troubleshooting log; findings and report page planned
+    docs/           findings, troubleshooting log, report page (GitHub Pages)
     runs/           flow outputs (gitignored)
-    analysis/       (planned) sensitivity + Pareto analysis, report page build
+    analysis/       sensitivity + Pareto analysis, report page build
 
 ## How the Docker Part Works
 
@@ -51,13 +65,29 @@ Raw flow outputs (`runs/`, about 1 GB for this 34-run sweep) are not committed; 
 
 ## Reproduce
 
-Requires docker and python3. Runs the smoke design first, then the sweep:
+Requires docker, python3 and [uv](https://docs.astral.sh/uv/) (for the analysis dependencies). Runs the smoke design first, then the sweep, then the analysis:
 
-    ./run_all.sh --smoke     # gcd sanity run, 2 min 03 s under Rosetta on an M3
-    ./run_all.sh             # full sweep, hours; resumable, one JSON per run
+    ./run_all.sh smoke       # gcd sanity run, 2 min 03 s under Rosetta on an M3
+    ./run_all.sh sweep       # full sweep, hours; resumable, one JSON per run
+    ./run_all.sh analyze     # plots + docs/index.html from data/runs.csv
+    ./run_all.sh             # all of the above
+
+Unit tests (no docker needed):
+
+    uv run --python 3.12 --with pytest,numpy,matplotlib pytest -q
 
 ## Background
 
-The flow structure (synth, floorplan, place, CTS, route) and the ASAP7 PDK are the same ones used in ICCAD 2025 Problem C. That contest code is closed. This repo covers flow automation only; it does not touch placement or routing algorithms.
+The flow structure and the ASAP7 PDK are the same ones used in ICCAD 2025 Problem C. That contest code is closed. This repo covers flow automation only; it does not touch placement or routing algorithms.
+
+```mermaid
+flowchart LR
+    RTL[RTL] --> SYN[synthesis<br>yosys] --> FP[floorplan] --> PL[place] --> CTS[CTS] --> RT[route] --> GDS[GDS]
+    SDC[generated SDC<br>tcl/gen_sdc.tcl] --> SYN
+    KNOBS[CORE_UTILIZATION<br>CORE_ASPECT_RATIO<br>PLACE_DENSITY] --> FP
+    RT --> QOR[metadata.json +<br>qor_report.tcl] --> CSV[runs.csv] --> AN[sensitivity +<br>Pareto analysis]
+```
+
+The synthesis-to-route chain is stock ORFS; this project drives the inputs on the left and consumes the outputs on the right. ICCAD 2025 Problem C worked inside the place stage; this repo automates around the whole flow.
 
 Parts of this project were built with help from an AI coding agent (Claude Code).

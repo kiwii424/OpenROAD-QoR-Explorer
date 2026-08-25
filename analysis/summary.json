@@ -1,0 +1,79 @@
+{
+ "n_runs": 34,
+ "n_completed": 34,
+ "n_timing_met": 14,
+ "n_drc_clean": 34,
+ "sensitivity": {
+  "spearman": {
+   "ws_ps": {
+    "period_ps": 0.933,
+    "util": -0.052,
+    "density": -0.098,
+    "aspect": 0.275
+   },
+   "power_total_w": {
+    "period_ps": -0.987,
+    "util": -0.005,
+    "density": 0.07,
+    "aspect": -0.243
+   },
+   "area_um2": {
+    "period_ps": -0.971,
+    "util": -0.065,
+    "density": 0.049,
+    "aspect": -0.203
+   },
+   "wirelength_um": {
+    "period_ps": -0.644,
+    "util": -0.532,
+    "density": -0.202,
+    "aspect": -0.073
+   }
+  },
+  "ols_std": {
+   "ws_ps": {
+    "period_ps": 0.95,
+    "util": 0.012,
+    "density": -0.021,
+    "aspect": -0.028
+   },
+   "power_total_w": {
+    "period_ps": -0.967,
+    "util": 0.065,
+    "density": -0.003,
+    "aspect": 0.021
+   },
+   "area_um2": {
+    "period_ps": -0.935,
+    "util": 0.094,
+    "density": -0.02,
+    "aspect": 0.06
+   },
+   "wirelength_um": {
+    "period_ps": -0.709,
+    "util": -0.506,
+    "density": -0.203,
+    "aspect": 0.082
+   }
+  }
+ },
+ "pareto_run_ids": [
+  "run_001",
+  "run_000",
+  "run_004",
+  "run_003",
+  "run_022",
+  "run_019",
+  "run_013",
+  "run_010",
+  "run_020",
+  "run_016",
+  "run_014",
+  "run_011",
+  "run_026"
+ ],
+ "power_mw_min": 51.5443,
+ "power_mw_max": 116.83,
+ "hold_ws_min": 34.9015,
+ "hold_ws_max": 37.0762
+}

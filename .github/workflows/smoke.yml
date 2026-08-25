@@ -1,0 +1,45 @@
+name: smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v9.0.0
+      - run: uvx ruff check sweep analysis tests
+      - run: python3 -m py_compile sweep/*.py analysis/*.py
+      - run: uv run --python 3.12 --with pytest,numpy,matplotlib pytest -q
+      - name: tcl sanity
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q tcl
+          tclsh tcl/gen_sdc.tcl -period_ps 380 -out /tmp/ci.sdc
+          grep -q "set clk_period 380" /tmp/ci.sdc
+
+  flow-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # gcd/asap7 full flow in the pinned image; native amd64 here, no emulation
+      - run: ./run_all.sh smoke
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gcd-metadata
+          path: runs/reports/asap7/gcd/base/metadata.json
+
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v9.0.0
+      # rebuild plots and the report page from the committed dataset
+      - run: ./run_all.sh analyze
+      - uses: actions/upload-artifact@v7
+        with:
+          name: report-page
+          path: docs/

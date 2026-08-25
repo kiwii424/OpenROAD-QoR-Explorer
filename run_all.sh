@@ -15,11 +15,13 @@ smoke() {
 }
 
 analyze() {
-    if [ ! -f analysis/analyze.py ]; then
-        echo "analysis/analyze.py not implemented yet"
-        exit 1
+    # analyze.py needs numpy+matplotlib; uv resolves them from the script header
+    if command -v uv >/dev/null; then
+        uv run analysis/analyze.py
+    else
+        python3 analysis/analyze.py
     fi
-    python3 analysis/analyze.py
+    python3 analysis/build_site.py
 }
 
 case "${1:-all}" in

@@ -1,0 +1,21 @@
+Verbatim log lines backing docs/FINDINGS.md. Source logs live under runs/
+(gitignored); paths are runs/logs/asap7/aes/<run_id>/3_3_place_gp.log from the
+34-run sweep (2026-08-02, image openroad/orfs:26Q3-215-gcbb78ec28).
+
+PLACE_DENSITY clamp at CORE_UTILIZATION=70 (finding: density <= 0.70 is a no-op):
+
+  run_000 (PLACE_DENSITY=0.65, the stock default):
+    [WARNING GPL-0302] Target density 0.6500 is too low for the available free area.
+    Automatically adjusting to uniform density 0.7000.
+
+  run_006 (PLACE_DENSITY=0.50):
+    [WARNING GPL-0302] Target density 0.5000 is too low for the available free area.
+    Automatically adjusting to uniform density 0.7000.
+
+  run_007 (PLACE_DENSITY=0.80):
+    [INFO GPL-0023] Placement target density:       0.8000
+    [INFO GPL-0110] Timing-driven: new target density: 0.9277534
+
+Consequence in data/runs.csv: run_000 and run_006 have identical QoR on every
+metadata key (checked in the Phase 2 review); run_007 degrades WNS from -2.36 to
+-30.90 ps.
