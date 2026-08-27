@@ -15,7 +15,7 @@ REPO = Path(__file__).resolve().parent.parent
 DOCS = REPO / "docs"
 
 sys.path.insert(0, str(REPO / "sweep"))
-from orfs_docker import orfs_image  # noqa: E402 - path setup must come first
+from orfs_docker import orfs_image_tag  # noqa: E402 - path setup must come first
 
 CSS = """
 :root { color-scheme: light dark;
@@ -59,87 +59,91 @@ footer { margin-top: 3rem; color: var(--muted); font-size: .8rem; }
 """
 
 
-def md_to_html(md: str) -> str:
+def markdown_to_html(markdown_text: str) -> str:
     """Small converter for the subset of markdown FINDINGS.md uses:
     #/## headings, pipe tables, inline code, paragraphs."""
-    def inline(s: str) -> str:
-        s = html.escape(s, quote=False)
-        return re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+    def render_inline(text: str) -> str:
+        text = html.escape(text, quote=False)
+        return re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
 
-    out, table, para = [], [], []
+    html_blocks, table_lines, paragraph_lines = [], [], []
 
-    def flush_para():
-        if para:
-            out.append(f"<p>{inline(' '.join(para))}</p>")
-            para.clear()
+    def flush_paragraph():
+        if paragraph_lines:
+            html_blocks.append(f"<p>{render_inline(' '.join(paragraph_lines))}</p>")
+            paragraph_lines.clear()
 
     def flush_table():
-        if table:
+        if table_lines:
             # a real table needs a header and a |---| separator row
-            if len(table) < 2 or not re.match(r"^\|[\s:|-]+\|$", table[1].strip()):
-                para.extend(t.strip() for t in table)
-                table.clear()
-                flush_para()
+            if len(table_lines) < 2 or not re.match(r"^\|[\s:|-]+\|$", table_lines[1].strip()):
+                paragraph_lines.extend(line.strip() for line in table_lines)
+                table_lines.clear()
+                flush_paragraph()
                 return
-            head, _, *body = table
-            def cells(row):
-                return [c.strip() for c in row.strip("|").split("|")]
-            out.append('<div class="tablewrap"><table>')
-            out.append("<tr>" + "".join(f"<th>{inline(c)}</th>" for c in cells(head)) + "</tr>")
-            for row in body:
-                out.append("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in cells(row)) + "</tr>")
-            out.append("</table></div>")
-            table.clear()
+            header_line, _, *body_lines = table_lines
+            def split_row_cells(row_line):
+                return [cell.strip() for cell in row_line.strip("|").split("|")]
+            html_blocks.append('<div class="tablewrap"><table>')
+            html_blocks.append("<tr>" + "".join(
+                f"<th>{render_inline(cell)}</th>" for cell in split_row_cells(header_line)) + "</tr>")
+            for body_line in body_lines:
+                html_blocks.append("<tr>" + "".join(
+                    f"<td>{render_inline(cell)}</td>" for cell in split_row_cells(body_line)) + "</tr>")
+            html_blocks.append("</table></div>")
+            table_lines.clear()
 
-    for line in md.splitlines():
+    for line in markdown_text.splitlines():
         if line.startswith("|"):
-            flush_para()
-            table.append(line)
+            flush_paragraph()
+            table_lines.append(line)
         elif line.startswith("## "):
-            flush_para()
+            flush_paragraph()
             flush_table()
-            out.append(f"<h2>{inline(line[3:])}</h2>")
+            html_blocks.append(f"<h2>{render_inline(line[3:])}</h2>")
         elif line.startswith("# ") or line.strip() == "":
-            flush_para()
+            flush_paragraph()
             flush_table()
         else:
-            para.append(line.strip())
-    flush_para()
+            paragraph_lines.append(line.strip())
+    flush_paragraph()
     flush_table()
-    return "\n".join(out)
+    return "\n".join(html_blocks)
 
 
-def runs_table() -> str:
+def build_runs_table() -> str:
     with open(REPO / "data" / "runs.csv") as f:
-        rows = list(csv.DictReader(f))
-    cols = [("run_id", "run"), ("kind", "kind"), ("period_ps", "period ps"),
+        run_rows = list(csv.DictReader(f))
+    columns = [("run_id", "run"), ("kind", "kind"), ("period_ps", "period ps"),
             ("util", "util"), ("density", "density"), ("aspect", "aspect"),
-            ("ws_ps", "WNS ps"), ("tns_ps", "TNS ps"), ("power_total_w", "power W"),
+            ("ws_ps", "worst slack ps"), ("tns_ps", "TNS ps"), ("power_total_w", "power W"),
             ("area_um2", "area um2"), ("instances", "cells"),
             ("wirelength_um", "wire um"), ("drc_errors", "DRC")]
-    parts = ['<div class="tablewrap"><table>']
-    parts.append("<tr>" + "".join(f"<th>{h}</th>" for _, h in cols) + "</tr>")
-    for r in rows:
-        parts.append("<tr>" + "".join(f"<td>{html.escape(r[c])}</td>" for c, _ in cols) + "</tr>")
-    parts.append("</table></div>")
-    return "\n".join(parts)
+    table_parts = ['<div class="tablewrap"><table>']
+    table_parts.append("<tr>" + "".join(f"<th>{header}</th>" for _, header in columns) + "</tr>")
+    for run_row in run_rows:
+        table_parts.append("<tr>" + "".join(
+            f"<td>{html.escape(run_row[column])}</td>" for column, _ in columns) + "</tr>")
+    table_parts.append("</table></div>")
+    return "\n".join(table_parts)
 
 
 def main():
     with open(REPO / "analysis" / "summary.json") as f:
         summary = json.load(f)
-    findings = md_to_html((DOCS / "FINDINGS.md").read_text())
-    image = orfs_image()
+    findings_html = markdown_to_html((DOCS / "FINDINGS.md").read_text())
+    image_tag = orfs_image_tag()
 
     stats = [
         (summary["n_runs"], "flow runs"),
         (summary["n_timing_met"], "meet timing"),
         (summary["n_drc_clean"], "DRC clean"),
         (len(summary["pareto_run_ids"]), "Pareto points"),
-        (f"{summary['power_mw_max'] / summary['power_mw_min']:.2f}x", "power range"),
+        (f"{summary['power_mw_max'] / summary['power_mw_min']:.2f}x", "power max/min, sweep-wide"),
     ]
     stat_html = "\n".join(
-        f'<div class="stat"><b>{v}</b><span>{label}</span></div>' for v, label in stats)
+        f'<div class="stat"><b>{value}</b><span>{label}</span></div>'
+        for value, label in stats)
 
     page = f"""<!DOCTYPE html>
 <html lang="en">
@@ -161,26 +165,26 @@ Source, dataset and methodology: <a href="https://github.com/kiwii424/OpenROAD-Q
 </div>
 
 <figure><img src="img/pareto.svg" alt="Power versus effective clock period for all 34 runs, with the 13-point Pareto front and the ORFS default marked"></figure>
-<figure><img src="img/sensitivity.svg" alt="Spearman correlation magnitude of each knob against WNS, power, area and wirelength; clock period dominates every metric"></figure>
-<figure><img src="img/oat_trends.svg" alt="One-at-a-time sweeps of each knob around the ORFS default, showing WNS and power trends"></figure>
+<figure><img src="img/sensitivity.svg" alt="Spearman correlation magnitude of each knob against worst setup slack, power, area and wirelength; clock period dominates every metric"></figure>
+<figure><img src="img/oat_trends.svg" alt="One-at-a-time sweeps of each knob around the ORFS default, showing worst-slack and power trends"></figure>
 
-{findings}
+{findings_html}
 
 <h2>All Runs</h2>
-{runs_table()}
+{build_runs_table()}
 
 <footer>
-<p>Flow: {html.escape(image)} (pinned). Host: Apple M3 under Rosetta 2 emulation.
-Every number on this page is reproducible from <code>data/runs.csv</code> in the repo.
-Parts of this project were built with help from an AI coding agent (Claude Code).</p>
+<p>Flow: {html.escape(image_tag)} (pinned). Host: Apple M3 under Rosetta 2 emulation.
+Every number on this page is recomputed from <code>data/runs.csv</code> in the repo by
+<code>analysis/analyze.py</code>. Built with help from an AI coding agent (Claude Code).</p>
 </footer>
 </main>
 </body>
 </html>
 """
-    out = DOCS / "index.html"
-    out.write_text(page)
-    print(f"wrote {out} ({len(page)} bytes)")
+    output_path = DOCS / "index.html"
+    output_path.write_text(page)
+    print(f"wrote {output_path} ({len(page)} bytes)")
 
 
 if __name__ == "__main__":

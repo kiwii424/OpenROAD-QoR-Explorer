@@ -57,6 +57,60 @@
    }
   }
  },
+ "sensitivity_lhs_only": {
+  "spearman": {
+   "ws_ps": {
+    "period_ps": 0.976,
+    "util": 0.105,
+    "density": -0.12,
+    "aspect": 0.33
+   },
+   "power_total_w": {
+    "period_ps": -1.0,
+    "util": -0.124,
+    "density": 0.151,
+    "aspect": -0.293
+   },
+   "area_um2": {
+    "period_ps": -0.981,
+    "util": -0.202,
+    "density": 0.112,
+    "aspect": -0.228
+   },
+   "wirelength_um": {
+    "period_ps": -0.698,
+    "util": -0.594,
+    "density": -0.098,
+    "aspect": -0.083
+   }
+  },
+  "ols_std": {
+   "ws_ps": {
+    "period_ps": 0.962,
+    "util": 0.023,
+    "density": 0.013,
+    "aspect": 0.014
+   },
+   "power_total_w": {
+    "period_ps": -0.995,
+    "util": 0.117,
+    "density": -0.021,
+    "aspect": 0.048
+   },
+   "area_um2": {
+    "period_ps": -0.98,
+    "util": 0.183,
+    "density": -0.056,
+    "aspect": 0.118
+   },
+   "wirelength_um": {
+    "period_ps": -0.711,
+    "util": -0.45,
+    "density": -0.234,
+    "aspect": 0.056
+   }
+  }
+ },
  "pareto_run_ids": [
   "run_001",
   "run_000",
@@ -72,6 +126,10 @@
   "run_011",
   "run_026"
  ],
+ "pareto_tied_run_ids": [
+  "run_006"
+ ],
+ "cross_check_worst_delta_ps": 4.860621473312676e-05,
  "power_mw_min": 51.5443,
  "power_mw_max": 116.83,
  "hold_ws_min": 34.9015,

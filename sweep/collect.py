@@ -1,4 +1,10 @@
-"""Collect QoR from finished runs into data/ snapshots and runs.csv."""
+"""Collect QoR from finished runs into data/ snapshots and runs.csv.
+
+Naming note: the short column names written to runs.csv and the key names
+inside data/run_*.json are the committed dataset schema and stay as they
+are; data/README.md is their dictionary. Code-internal names spell things
+out in full.
+"""
 
 from __future__ import annotations
 
@@ -11,8 +17,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 DATA = REPO / "data"
 
-# columns pulled from metadata.json into runs.csv
-METADATA_COLS = {
+# runs.csv column -> key in the flow's metadata.json
+METADATA_COLUMNS = {
     "ws_ps": "finish__timing__setup__ws",
     "tns_ps": "finish__timing__setup__tns",
     "hold_ws_ps": "finish__timing__hold__ws",
@@ -27,17 +33,17 @@ METADATA_COLS = {
     "grt_ws_ps": "globalroute__timing__setup__ws",
 }
 
-# columns pulled from qor_extra.json (the tcl API cross-check)
-QOR_EXTRA_COLS = {
+# runs.csv column -> key in qor_extra.json (the tcl API cross-check)
+QOR_EXTRA_COLUMNS = {
     "xcheck_ws_ps": "ws_setup_ps",
     "xcheck_util_pct": "util_pct",
 }
 
 
-def read_json(path: Path):
+def read_json_or_none(path: Path):
     if path.is_file():
-        with open(path) as f:
-            return json.load(f)
+        with open(path) as json_file:
+            return json.load(json_file)
     return None
 
 
@@ -46,78 +52,78 @@ class FlowResult:
     """Outcome of one flow invocation, as recorded in the snapshot."""
     status: str
     exit_code: int
-    wall_s: float
-    xcheck_exit: int | None = None
+    wall_seconds: float
+    cross_check_exit_code: int | None = None
 
 
-def snapshot(run: dict, result: FlowResult, design: str) -> dict:
+def build_run_snapshot(run: dict, result: FlowResult, design: str) -> dict:
     """Assemble one run's snapshot from flow outputs. `run` is a matrix entry
     (run_id, kind, knobs). Missing report files (crashed or timed-out runs)
     leave qor fields as None."""
-    reports = REPO / "runs" / "reports" / design / run["run_id"]
-    metadata = read_json(reports / "metadata.json")
-    qor_extra = read_json(reports / "qor_extra.json")
+    reports_dir = REPO / "runs" / "reports" / design / run["run_id"]
+    metadata = read_json_or_none(reports_dir / "metadata.json")
+    qor_extra = read_json_or_none(reports_dir / "qor_extra.json")
     if metadata is not None:
         # per-iteration router keys add noise, drop them
-        metadata = {k: v for k, v in metadata.items() if "__iter__" not in k}
+        metadata = {key: value for key, value in metadata.items() if "__iter__" not in key}
     return {
         "run_id": run["run_id"],
         "kind": run["kind"],
         "knobs": run["knobs"],
         "status": result.status,
         "exit_code": result.exit_code,
-        "xcheck_exit": result.xcheck_exit,
-        "wall_s": round(result.wall_s, 1),
+        "xcheck_exit": result.cross_check_exit_code,
+        "wall_s": round(result.wall_seconds, 1),
         "metadata": metadata,
         "qor_extra": qor_extra,
     }
 
 
-def write_snapshot(snap: dict) -> Path:
+def write_snapshot(snapshot: dict) -> Path:
     DATA.mkdir(exist_ok=True)
-    out = DATA / f"{snap['run_id']}.json"
-    tmp = out.with_suffix(".tmp")
-    with open(tmp, "w") as f:
-        json.dump(snap, f, indent=1)
-    os.replace(tmp, out)  # atomic: no truncated snapshot on interrupt
-    return out
+    snapshot_path = DATA / f"{snapshot['run_id']}.json"
+    temporary_path = snapshot_path.with_suffix(".tmp")
+    with open(temporary_path, "w") as snapshot_file:
+        json.dump(snapshot, snapshot_file, indent=1)
+    os.replace(temporary_path, snapshot_path)  # atomic: no truncated snapshot on interrupt
+    return snapshot_path
 
 
-def build_csv(out_path: Path = DATA / "runs.csv") -> int:
+def build_runs_csv(output_path: Path = DATA / "runs.csv") -> int:
     """Flatten all data/run_*.json into one csv row per run."""
-    rows = []
-    for path in sorted(DATA.glob("run_*.json")):
+    csv_rows = []
+    for snapshot_path in sorted(DATA.glob("run_*.json")):
         try:
-            snap = read_json(path)
+            snapshot = read_json_or_none(snapshot_path)
         except json.JSONDecodeError:
-            print(f"skip corrupt {path}")
+            print(f"skipping corrupt snapshot {snapshot_path}")
             continue
-        md = snap.get("metadata") or {}
-        extra = snap.get("qor_extra") or {}
-        row = {
-            "run_id": snap["run_id"],
-            "kind": snap["kind"],
-            "util": snap["knobs"]["CORE_UTILIZATION"],
-            "aspect": snap["knobs"]["CORE_ASPECT_RATIO"],
-            "density": snap["knobs"]["PLACE_DENSITY"],
-            "period_ps": snap["knobs"]["CLK_PERIOD_PS"],
-            "status": snap["status"],
-            "wall_s": snap["wall_s"],
+        metadata = snapshot.get("metadata") or {}
+        qor_extra = snapshot.get("qor_extra") or {}
+        csv_row = {
+            "run_id": snapshot["run_id"],
+            "kind": snapshot["kind"],
+            "util": snapshot["knobs"]["CORE_UTILIZATION"],
+            "aspect": snapshot["knobs"]["CORE_ASPECT_RATIO"],
+            "density": snapshot["knobs"]["PLACE_DENSITY"],
+            "period_ps": snapshot["knobs"]["CLK_PERIOD_PS"],
+            "status": snapshot["status"],
+            "wall_s": snapshot["wall_s"],
         }
-        for col, key in METADATA_COLS.items():
-            row[col] = md.get(key)
-        for col, key in QOR_EXTRA_COLS.items():
-            row[col] = extra.get(key)
-        rows.append(row)
-    if not rows:
+        for column, metadata_key in METADATA_COLUMNS.items():
+            csv_row[column] = metadata.get(metadata_key)
+        for column, qor_extra_key in QOR_EXTRA_COLUMNS.items():
+            csv_row[column] = qor_extra.get(qor_extra_key)
+        csv_rows.append(csv_row)
+    if not csv_rows:
         return 0
-    with open(out_path, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+    with open(output_path, "w", newline="") as csv_file:
+        writer = csv.DictWriter(csv_file, fieldnames=list(csv_rows[0].keys()))
         writer.writeheader()
-        writer.writerows(rows)
-    return len(rows)
+        writer.writerows(csv_rows)
+    return len(csv_rows)
 
 
 if __name__ == "__main__":
-    n = build_csv()
-    print(f"runs.csv: {n} rows")
+    row_count = build_runs_csv()
+    print(f"wrote data/runs.csv with {row_count} rows")

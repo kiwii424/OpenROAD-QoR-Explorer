@@ -8,7 +8,7 @@ Symptom: `make ... finish` fails at `4_1_cts` with `Error: cts.tcl, 81 child kil
 
 Cause: this image enables `LEC_CHECK=1` by default. After CTS timing repair, `cts.tcl` execs the external equivalence checker `kepler-formal` (`lec_check.tcl:52` inside the image, see `timing_evidence.txt`). That binary uses an instruction neither translation layer on an arm64 Mac supports; the exact instruction was not identified from the crash. The same crash reproduces under Rosetta and under QEMU TCG. OpenROAD itself is unaffected - every stage before and after the LEC call runs under both.
 
-Fix: pass `LEC_CHECK=0` on the make command line. LEC only audits the repair step; the P&R flow reads nothing it writes. The launcher (`sweep/orfs_docker.py`) sets it unconditionally.
+Fix: pass `LEC_CHECK=0` on the make command line. LEC (logical equivalence check) formally compares the netlist before and after timing repair to prove the optimization changed no logic; it only audits that step, and the place-and-route flow reads nothing it writes. The launcher (`sweep/orfs_docker.py`) sets it unconditionally.
 
 ## Rosetta vs QEMU For The amd64 Image
 

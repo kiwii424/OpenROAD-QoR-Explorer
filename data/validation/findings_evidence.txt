@@ -15,6 +15,17 @@ PLACE_DENSITY clamp at CORE_UTILIZATION=70 (finding: density <= 0.70 is a no-op)
   run_007 (PLACE_DENSITY=0.80):
     [INFO GPL-0023] Placement target density:       0.8000
     [INFO GPL-0110] Timing-driven: new target density: 0.9277534
+    [INFO GPL-0110] Timing-driven: new target density: 0.87975943
+
+The floor tracks utilization - at CORE_UTILIZATION=80 the same 0.65 default is
+clamped to 0.80 (runs/logs/asap7/aes/run_003/3_3_place_gp.log):
+
+  run_003 (CORE_UTILIZATION=80, PLACE_DENSITY=0.65):
+    [WARNING GPL-0302] Target density 0.6500 is too low for the available free area.
+    Automatically adjusting to uniform density 0.8000.
+    [INFO GPL-0023] Placement target density:       0.8000
+    [INFO GPL-0110] Timing-driven: new target density: 0.94281703
+    [INFO GPL-0110] Timing-driven: new target density: 0.8880272
 
 Consequence in data/runs.csv: run_000 and run_006 have identical QoR on every
 metadata key (checked in the Phase 2 review); run_007 degrades WNS from -2.36 to
