@@ -3,6 +3,9 @@ runs/
 sweeps/
 # local agent config and work tracking
 CLAUDE.md
+AGENTS.md
+.claude/
+.codex/
 STATUS.md
 # python
 __pycache__/
