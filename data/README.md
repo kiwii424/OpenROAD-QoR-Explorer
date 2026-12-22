@@ -1,4 +1,4 @@
-# Dataset Dictionary
+# Dataset dictionary
 
 `runs.csv` has one row per sweep run; `run_*.json` holds the same information plus the full (per-iteration keys removed) `metadata.json` of each run. Everything here was produced by the pinned image recorded in `.env`.
 
@@ -16,7 +16,7 @@
 | wall_s | seconds | wall time of the run including the cross-check container | driver |
 | ws_ps | ps | worst setup slack, signed (negative = misses the requested clock) | metadata `finish__timing__setup__ws` |
 | tns_ps | ps | total negative slack, summed over all failing endpoints | metadata `finish__timing__setup__tns` |
-| hold_ws_ps | ps | worst hold slack (signals arriving too early check) | metadata `finish__timing__hold__ws` |
+| hold_ws_ps | ps | worst hold slack (checks that signals do not arrive too early) | metadata `finish__timing__hold__ws` |
 | power_total_w | W | total power at the requested clock | metadata `finish__power__total` |
 | power_internal_w | W | internal (cell-switching) component | metadata `finish__power__internal__total` |
 | power_switching_w | W | net-switching component | metadata `finish__power__switching__total` |
