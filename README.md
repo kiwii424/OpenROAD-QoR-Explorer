@@ -74,4 +74,4 @@ Recomputes every plot and number from the committed `data/runs.csv` (and asserts
 
 ## Background
 
-I competed in ICCAD 2025 Problem C (timing-driven global placement), which uses the same ASAP7 PDK and the same flow structure. Contest code stays closed, so this repo is the open counterpart. Problem C worked on a placement algorithm inside the place stage; this repo automates around the whole flow instead of changing placement or routing algorithms.
+I competed in ICCAD 2025 Problem C, "Incremental Placement Optimization Beyond Detailed Placement: Simultaneous Gate Sizing, Buffering, and Cell Relocation" (NVIDIA Research), which uses the same ASAP7 PDK and the same flow structure. Contest code stays closed, so this repo is the open counterpart. Problem C changed the design after detailed placement, sizing gates, inserting buffers and moving cells to improve timing; this repo automates around the whole flow instead of changing placement or routing algorithms.
