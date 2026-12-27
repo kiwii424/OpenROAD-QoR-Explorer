@@ -176,7 +176,7 @@ Source, dataset and methodology: <a href="https://github.com/kiwii424/OpenROAD-Q
 <footer>
 <p>Flow: {html.escape(image_tag)} (pinned). Host: Apple M3 under Rosetta 2 emulation.
 Every number on this page is recomputed from <code>data/runs.csv</code> in the repo by
-<code>analysis/analyze.py</code>. Built with help from an AI coding agent (Claude Code).</p>
+<code>analysis/analyze.py</code>.</p>
 </footer>
 </main>
 </body>
